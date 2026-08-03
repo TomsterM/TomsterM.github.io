@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Deep Space Syndicate Edition</title>
+    <style>
+        :root {
+            --bg-color: #030712;
+            --panel-bg: #0b0f19;
+            --border-color: #1e293b;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.2);
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --green: #4ade80;
+            --red: #f87171;
+            --gold: #fbbf24;
+            --purple: #c084fc;
+        }
+        * { box-sizing: border-box; }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 8px;
+            font-size: 0.72rem;
+            overflow-x: hidden;
+        }
+        h1, h2, h3 {
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 0;
+            margin-bottom: 6px;
+        }
+        .layout {
+            display: grid;
+            grid-template-columns: 260px 1fr 280px;
+            gap: 6px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .panel {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            padding: 8px;
+            border-radius: 4px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            margin-bottom: 6px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 4px;
+            margin-bottom: 6px;
+        }
+        .stat-box {
+            background: #020617;
+            padding: 4px;
+            border: 1px solid #1e293b;
+            font-size: 0.65rem;
+        }
+        button {
+            background-color: #0f172a;
+            color: var(--text-main);
+            border: 1px solid var(--accent);
+            padding: 4px 6px;
+            font-family: 'Courier New', Courier, monospace;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-weight: bold;
+            margin: 2px 0;
+            width: 100%;
+            transition: all 0.1s;
+            font-size: 0.65rem;
+            border-radius: 2px;
+        }
+        button:hover {
+            background-color: var(--accent);
+            color: #000;
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+        button:disabled {
+            background-color: #020617;
+            border-color: #1e293b;
+            color: #475569;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        .log-box {
+            background: #000000;
+            border: 1px solid #1e293b;
+            height: 140px;
+            overflow-y: scroll;
+            padding: 4px;
+            font-size: 0.6rem;
+            color: #38bdf8;
+            line-height: 1.3;
+        }
+        .row-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #1e293b;
+            padding: 4px 0;
+            gap: 4px;
+        }
+        .row-item div {
+            flex: 1;
+            font-size: 0.65rem;
+        }
+        .row-item button {
+            width: auto;
+            min-width: 42px;
+            margin: 0;
+        }
+        .tabs {
+            display: flex;
+            gap: 2px;
+            margin-bottom: 6px;
+        }
+        .tab-btn {
+            flex: 1;
+            background: #0f172a;
+            font-size: 0.6rem;
+            padding: 4px;
+        }
+        .tab-btn.active {
+            background: var(--accent);
+            color: #000;
+            border-color: #fff;
+        }
+        .tab-pane {
+            display: none;
+            max-height: 420px;
+            overflow-y: auto;
+        }
+        .tab-pane.active {
+            display: block;
+        }
+        .highlight-green { color: var(--green); }
+        .highlight-red { color: var(--red); }
+        .highlight-gold { color: var(--gold); }
+        .highlight-purple { color: var(--purple); }
+        .progress-bar {
+            background: #020617;
+            border: 1px solid var(--border-color);
+            height: 8px;
+            width: 100%;
+            margin: 4px 0;
+            position: relative;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background: var(--accent);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: var(--panel-bg);
+            border: 2px solid var(--accent);
+            padding: 16px;
+            width: 450px;
+            border-radius: 4px;
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+    </style>
+</head>
+<body>
+
+<div class="layout">
+    <!-- Left Column: Status, Pilot, & Ship -->
+    <div>
+        <div class="panel">
+            <h1>Deep Space Syndicate</h1>
+            <div style="font-size: 0.6rem; color: var(--text-muted); margin-bottom: 6px;">Economy Engine v9.4</div>
+            
+            <div class="stats-grid">
+                <div class="stat-box">Turn: <span id="stat-turn" class="highlight-gold">1</span> / 30</div>
+                <div class="stat-box">Credits: <span id="stat-credits" class="highlight-green">5,000</span></div>
+                <div class="stat-box">Bank: <span id="stat-bank" class="highlight-purple">0</span></div>
+                <div class="stat-box">Debt: <span id="stat-debt" class="highlight-red">2,500</span></div>
+                <div class="stat-box">Cargo: <span id="stat-cargo">0</span>/<span id="stat-maxcargo">50</span></div>
+                <div class="stat-box">Health: <span id="stat-hull" class="highlight-green">100</span>%</div>
+            </div>
+
+            <div style="font-size: 0.65rem; margin-top: 4px;">Location: <span id="stat-location" class="highlight-gold">Earth Prime</span></div>
+            <div style="font-size: 0.65rem;">License: <span id="stat-license">Smuggler Grade I</span></div>
+            <div style="font-size: 0.65rem;">Notoriety: <span id="stat-notoriety" class="highlight-red">0%</span></div>
+        </div>
+
+        <div class="panel">
+            <h2>Financial Terminal</h2>
+            <div class="row-item">
+                <div><strong>Galactic Bank</strong><br><small>Earn 5% interest per turn</small></div>
+                <button onclick="openBankModal()">Access</button>
+            </div>
+            <div class="row-item">
+                <div><strong>Loan Shark Syndicate</strong><br><small>20% interest per turn</small></div>
+                <button onclick="openLoanModal()">Borrow</button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>Flight Computer Log</h2>
+            <div id="game-log" class="log-box"></div>
+        </div>
+    </div>
+
+    <!-- Center Column: Core Gameplay Tabs -->
+    <div>
+        <div class="panel">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('market')">Market</button>
+                <button class="tab-btn" onclick="switchTab('travel')">Starmap</button>
+                <button class="tab-btn" onclick="switchTab('shipyard')">Shipyard</button>
+                <button class="tab-btn" onclick="switchTab('syndicate')">Syndicate</button>
+                <button class="tab-btn" onclick="switchTab('contracts')">Contracts</button>
+            </div>
+
+            <!-- Market Tab -->
+            <div id="tab-market" class="tab-pane active">
+                <h2>Planetary Commodities Exchange</h2>
+                <div style="font-size: 0.6rem; margin-bottom: 6px; color: var(--text-muted);">Prices fluctuate dynamically per system. Watch for market crashes and booms!</div>
+                <div id="market-container"></div>
+            </div>
+
+            <!-- Travel Tab -->
+            <div id="tab-travel" class="tab-pane">
+                <h2>Interstellar Hyperspace Navigation</h2>
+                <div style="font-size: 0.6rem; margin-bottom: 6px; color: var(--text-muted);">Traveling consumes 1 Turn and risks pirate interdiction based on route danger.</div>
+                <div id="planet-list-container"></div>
+            </div>
+
+            <!-- Shipyard Tab -->
+            <div id="tab-shipyard" class="tab-pane">
+                <h2>Deep Space Shipyard & Upgrades</h2>
+                <div class="row-item">
+                    <div><strong>Reinforce Hull Plating (+25Max HP)</strong><br><small>Current HP Pool</small></div>
+                    <button onclick="upgradeShip('hull')">1,200 Cr</button>
+                </div>
+                <div class="row-item">
+                    <div><strong>Expand Cargo Hold (+25 Capacity)</strong><br><small>Haul more payload</small></div>
+                    <button onclick="upgradeShip('cargo')">1,500 Cr</button>
+                </div>
+                <div class="row-item">
+                    <div><strong>Heavy Pulse Lasers (+15 Attack)</strong><br><small>Better combat survival</small></div>
+                    <button onclick="upgradeShip('weapons')">2,000 Cr</button>
+                </div>
+                <div class="row-item">
+                    <div><strong>Deflector Shield Array (+15 Defense)</strong><br><small>Mitigate incoming damage</small></div>
+                    <button onclick="upgradeShip('shields')">2,000 Cr</button>
+                </div>
+                <div class="row-item">
+                    <div><strong>Hyperspace Ion Engine (-10% Pirate Encounter)</strong><br><small>Faster, safer routing</small></div>
+                    <button onclick="upgradeShip('engines')">3,500 Cr</button>
+                </div>
+                <div class="row-item">
+                    <div><strong>Ship Repair Bay (Full Restoration)</strong><br><small>Cost per missing 1% hull</small></div>
+                    <button onclick="repairShip()">Repair</button>
+                </div>
+            </div>
+
+            <!-- Syndicate Tab -->
+            <div id="tab-syndicate" class="tab-pane">
+                <h2>Shadow Syndicate Safehouse</h2>
+                <div style="font-size: 0.6rem; margin-bottom: 6px; color: var(--text-muted);">Clean your criminal record or purchase illegal military-grade modifications.</div>
+                <div class="row-item">
+                    <div><strong>Bribe System Authorities</strong><br><small>Clears 25% Notoriety</small></div>
+                    <button onclick="bribeAuthorities()">2,500 Cr</button>
+                </div>
+                <div class="row-item">
+                    <div><strong>Black Market Cloaking Device</strong><br><small>Halves pirate attack chances permanently</small></div>
+                    <button onclick="buyBlackMarketItem('cloak')">10,000 Cr</button>
+                </div>
+                <div class="row-item">
+                    <div><strong>Contraband Fabrication Suite</strong><br><small>Passively generates illegal goods each turn</small></div>
+                    <button onclick="buyBlackMarketItem('fab')">15,000 Cr</button>
+                </div>
+            </div>
+
+            <!-- Contracts Tab -->
+            <div id="tab-contracts" class="tab-pane">
+                <h2>System Smuggling & Bounty Board</h2>
+                <div style="font-size: 0.6rem; margin-bottom: 6px; color: var(--text-muted);">High-risk, high-reward logistics contracts issued by planetary factions.</div>
+                <div id="contracts-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Ship Stats & Quick Actions -->
+    <div>
+        <div class="panel">
+            <h2>Vessel Specifications</h2>
+            <div class="stats-grid">
+                <div class="stat-box">Hull Class: <span id="ship-hull-class" class="highlight-accent">MK-I Corvette</span></div>
+                <div class="stat-box">Attack Power: <span id="ship-atk">25</span></div>
+                <div class="stat-box">Defense Rating: <span id="ship-def">10</span></div>
+                <div class="stat-box">Hyper Drive: <span id="ship-eng">Standard</span></div>
+            </div>
+            <div style="font-size: 0.65rem; margin-top: 6px;">Equipped Special Modules:</div>
+            <div id="modules-list" style="font-size: 0.6rem; color: var(--text-muted); margin-top: 2px;">None</div>
+        </div>
+
+        <div class="panel">
+            <h2>Cargo Manifest</h2>
+            <div id="inventory-container" style="font-size: 0.65rem; max-height: 180px; overflow-y: auto;"></div>
+        </div>
+
+        <div class="panel">
+            <h2>Simulation Controls</h2>
+            <button onclick="endTurn()" style="background-color: #0369a1; border-color: #38bdf8;">End Turn (Pass Time)</button>
+            <button onclick="resetGame()" style="background-color: #7f1d1d; border-color: #f87171;">Emergency Reset</button>
+        </div>
+    </div>
+</div>
+
+<!-- Combat / Pirate Encounter Modal -->
+<div id="combat-modal" class="modal">
+    <div class="modal-content">
+        <h2 id="combat-title" class="highlight-red">⚠️ Pirate Interdiction!</h2>
+        <div id="combat-desc" style="font-size: 0.65rem; margin-bottom: 10px;">A raider vessel has intercepted your hyperspace vector!</div>
+        
+        <div class="stats-grid" style="margin-bottom: 10px;">
+            <div class="stat-box">Enemy Hull: <span id="enemy-hp">100</span>/<span id="enemy-maxhp">100</span></div>
+            <div class="stat-box">Enemy Atk: <span id="enemy-atk">20</span></div>
+        </div>
+
+        <div class="progress-bar"><div id="combat-progress" class="progress-fill" style="background: var(--red);"></div></div>
+
+        <button onclick="combatAction('attack')" style="background-color: #7f1d1d; border-color: var(--red);">Fire Weapons</button>
+        <button onclick="combatAction('flee')">Attempt Hyperspace Escape</button>
+        <button onclick="combatAction('bribe')" style="background-color: #78350f; border-color: var(--gold);">Pay Off Pirates</button>
+        <button onclick="combatAction('surrender')" style="background-color: #334155;">Surrender Cargo</button>
+    </div>
+</div>
+
+<!-- Bank Modal -->
+<div id="bank-modal" class="modal">
+    <div class="modal-content">
+        <h2>Galactic Central Bank</h2>
+        <div style="font-size: 0.65rem; margin-bottom: 10px;">Secure your credits against pirate raids. Earns 5% interest per turn.</div>
+        <div class="stat-box" style="margin-bottom: 8px;">Account Balance: <span id="modal-bank-bal" class="highlight-purple">0</span> Cr</div>
+        <button onclick="bankDeposit(1000)">Deposit 1,000 Cr</button>
+        <button onclick="bankDeposit('all')">Deposit All Credits</button>
+        <button onclick="bankWithdraw(1000)">Withdraw 1,000 Cr</button>
+        <button onclick="bankWithdraw('all')">Withdraw All Balance</button>
+        <button onclick="closeModals()" style="background-color: #334155; margin-top: 10px;">Close Terminal</button>
+    </div>
+</div>
+
+<!-- Loan Modal -->
+<div id="loan-modal" class="modal">
+    <div class="modal-content">
+        <h2>Loan Shark Syndicate</h2>
+        <div style="font-size: 0.6rem; margin-bottom: 10px; color: var(--red);">Warning: Unpaid debt accumulates 20% interest per turn. Failure to repay triggers hit squads.</div>
+        <div class="stat-box" style="margin-bottom: 8px;">Outstanding Debt: <span id="modal-debt-bal" class="highlight-red">2,500</span> Cr</div>
+        <button onclick="borrowLoan(2500)">Borrow 2,500 Cr</button>
+        <button onclick="repayLoan(1000)">Repay 1,000 Cr</button>
+        <button onclick="repayLoan('all')">Repay Entire Debt</button>
+        <button onclick="closeModals()" style="background-color: #334155; margin-top: 10px;">Close Terminal</button>
+    </div>
+</div>
+
+<script>
+    // --- GAME STATE & CONFIGURATION ---
+    let game = {
+        turn: 1,
+        maxTurns: 30,
+        credits: 5000,
+        bank: 0,
+        debt: 2500,
+        hull: 100,
+        maxHull: 100,
+        cargoMax: 50,
+        attack: 25,
+        defense: 10,
+        engineLevel: 1,
+        notoriety: 0,
+        currentPlanet: 0,
+        inventory: {},
+        modules: [],
+        activeContracts: [],
+        blackMarket: { cloak: false, fab: false },
+        gameOver: false
+    };
+
+    const planets = [
+        { name: "Earth Prime", desc: "Core federation hub with stable markets.", danger: 0.05, x: 100, y: 100 },
+        { name: "Luna Colony", desc: "Mineral-rich satellite base.", danger: 0.10, x: 140, y: 120 },
+        { name: "Mars Outpost", desc: "Industrial foundry and weapons testing.", danger: 0.18, x: 220, y: 180 },
+        { name: "Asteroid Belt Omega", desc: "Lawless mining cluster, high contraband availability.", danger: 0.35, x: 310, y: 250 },
+        { name: "Jupiter Station", desc: "Gas giant refinery with volatile fuel prices.", danger: 0.25, x: 420, y: 310 },
+        { name: "Saturn Rings", desc: "Artifact salvage and luxury trading ports.", danger: 0.30, x: 530, y: 380 },
+        { name: "Titan Bio-Dome", desc: "Organic polymers and rare pharmaceuticals.", danger: 0.22, x: 460, y: 490 },
+        { name: "Neptune Abyss", desc: "Deep core cryogenic research outpost.", danger: 0.40, x: 600, y: 550 },
+        { name: "Pluto Fringe", desc: "Outer rim smuggler haven and black market hub.", danger: 0.55, x: 750, y: 650 },
+        { name: "Alpha Centauri Prime", desc: "Interstellar capital connecting distant sectors.", danger: 0.15, x: 900, y: 800 }
+    ];
+
+    const commodities = [
+        { id: 'water', name: 'Water & Ice', base: 30, volatility: 0.4 },
+        { id: 'minerals', name: 'Raw Minerals', base: 85, volatility: 0.5 },
+        { id: 'alloys', name: 'Titanium Alloys', base: 220, volatility: 0.6 },
+        { id: 'plasma', name: 'Energy Plasma', base: 450, volatility: 0.7 },
+        { id: 'crystals', name: 'Quantum Crystals', base: 1200, volatility: 0.9 },
+        { id: 'tech', name: 'AI Processors', base: 2800, volatility: 1.0 },
+        { id: 'contraband', name: 'Syndicate Contraband', base: 5500, volatility: 1.3 }
+    ];
+
+    // Current market prices generated dynamically per planet
+    let marketPrices = {};
+    let marketTrends = {};
+
+    let combatState = {
+        active: false,
+        enemyName: "",
+        enemyHp: 100,
+        enemyMaxHp: 100,
+        enemyAtk: 20,
+        bountyReward: 1000
+    };
+
+    // --- INITIALIZATION ---
+    function initGame() {
+        commodities.forEach(c => {
+            game.inventory[c.id] = 0;
+        });
+        generateNewMarkets();
+        generateContracts();
+        updateUI();
+        log("Welcome Commander. Deep Space Syndicate systems online. Trade, smuggle, and survive 30 turns.");
+    }
+
+    function generateNewMarkets() {
+        planets.forEach((p, pIdx) => {
+            marketPrices[pIdx] = {};
+            marketTrends[pIdx] = {};
+            commodities.forEach(c => {
+                let mult = 0.4 + Math.random() * 1.8;
+                if (Math.random() < 0.15) {
+                    mult = Math.random() < 0.5 ? 0.25 : 3.2; 
+                }
+                marketPrices[pIdx][c.id] = Math.round(c.base * mult);
+                marketTrends[pIdx][c.id] = mult > 1.5 ? 'BOOM 🚀' : mult < 0.6 ? 'CRASH 📉' : 'STABLE';
+            });
+        });
+    }
+
+    function generateContracts() {
+        game.activeContracts = [];
+        for (let i = 0; i < 3; i++) {
+            let targetPlanet = Math.floor(Math.random() * planets.length);
+            let item = commodities[Math.floor(Math.random() * commodities.length)];
+            let qty = 5 + Math.floor(Math.random() * 20);
+            let reward = Math.round(item.base * qty * 1.6);
+            game.activeContracts.push({
+                id: i,
+                targetPlanet: targetPlanet,
+                item: item.id,
+                itemName: item.name,
+                qty: qty,
+                reward: reward
+            });
+        }
+    }
+
+    // --- UI RENDERING ---
+    function updateUI() {
+        document.getElementById('stat-turn').innerText = game.turn;
+        document.getElementById('stat-credits').innerText = game.credits.toLocaleString();
+        document.getElementById('stat-bank').innerText = game.bank.toLocaleString();
+        document.getElementById('stat-debt').innerText = game.debt.toLocaleString();
+        document.getElementById('stat-cargo').innerText = getTotalCargo();
+        document.getElementById('stat-maxcargo').innerText = game.cargoMax;
+        document.getElementById('stat-hull').innerText = Math.round((game.hull / game.maxHull) * 100);
+        document.getElementById('stat-location').innerText = planets[game.currentPlanet].name;
+        document.getElementById('stat-notoriety').innerText = game.notoriety + '%';
+
+        // Render Market
+        let marketHTML = '';
+        let currentPrices = marketPrices[game.currentPlanet];
+        let currentTrends = marketTrends[game.currentPlanet];
+        commodities.forEach(c => {
+            let price = currentPrices[c.id];
+            let trend = currentTrends[c.id];
+            let owned = game.inventory[c.id];
+            marketHTML += `
+                <div class="row-item">
+                    <div><strong>${c.name}</strong><br><small>Price: <span class="highlight-gold">${price} Cr</span> | Status: ${trend} | Owned: ${owned}</small></div>
+                    <div style="display:flex; gap:2px;">
+                        <button onclick="buyCommodity('${c.id}', 1)">Buy 1</button>
+                        <button onclick="buyCommodity('${c.id}', 'max')">Max</button>
+                        <button onclick="sellCommodity('${c.id}', 1)">Sell 1</button>
+                        <button onclick="sellCommodity('${c.id}', 'all')">Sell All</button>
+                    </div>
+                </div>
+            `;
+        });
+        document.getElementById('market-container').innerHTML = marketHTML;
+
+        // Render Planet List
+        let planetHTML = '';
+        planets.forEach((p, idx) => {
+            let current = idx === game.currentPlanet;
+            planetHTML += `
+                <div class="row-item">
+                    <div><strong>${p.name}</strong> ${current ? '(Current)' : ''}<br><small>${p.desc} | Danger: ${Math.round(p.danger * 100)}%</small></div>
+                    <button onclick="travelTo(${idx})" ${current ? 'disabled' : ''}>Warp</button>
+                </div>
+            `;
+        });
+        document.getElementById('planet-list-container').innerHTML = planetHTML;
+
+        // Render Inventory
+        let invHTML = '';
+        let hasItems = false;
+        for (let id in game.inventory) {
+            if (game.inventory[id] > 0) {
+                hasItems = true;
+                let itemObj = commodities.find(x => x.id === id);
+                invHTML += `<div>${itemObj.name}: <strong>${game.inventory[id]}</strong></div>`;
+            }
+        }
+        document.getElementById('inventory-container').innerHTML = hasItems ? invHTML : 'Cargo hold is empty.';
+
+        // Render Contracts
+        let contractHTML = '';
+        if (game.activeContracts.length === 0) {
+            contractHTML = '<div style="font-size:0.6rem; color:var(--text-muted);">No active contracts. End turn to refresh board.</div>';
+        } else {
+            game.activeContracts.forEach(ct => {
+                let pName = planets[ct.targetPlanet].name;
+                contractHTML += `
+                    <div class="row-item">
+                        <div><strong>Deliver ${ct.qty}x ${ct.itemName}</strong><br><small>Destination: ${pName} | Reward: <span class="highlight-green">${ct.reward} Cr</span></small></div>
+                        <button onclick="fulfillContract(${ct.id})">Fulfill</button>
+                    </div>
+                `;
+            });
+        }
+        document.getElementById('contracts-container').innerHTML = contractHTML;
+
+        // Render Modules
+        document.getElementById('modules-list').innerText = game.modules.length > 0 ? game.modules.join(', ') : 'None';
+        document.getElementById('ship-hull-class').innerText = game.maxHull > 150 ? 'Heavy Dreadnought' : game.maxHull > 100 ? 'Armed Cruiser' : 'MK-I Corvette';
+        document.getElementById('ship-atk').innerText = game.attack;
+        document.getElementById('ship-def').innerText = game.defense;
+    }
+
+    function log(msg) {
+        let box = document.getElementById('game-log');
+        box.innerHTML += `<div>> ${msg}</div>`;
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function getTotalCargo() {
+        let total = 0;
+        for (let id in game.inventory) {
+            total += game.inventory[id];
+        }
+        return total;
+    }
+
+    // --- TRADING LOGIC ---
+    function buyCommodity(id, amount) {
+        let price = marketPrices[game.currentPlanet][id];
+        let availableSpace = game.cargoMax - getTotalCargo();
+        let maxAffordable = Math.floor(game.credits / price);
+        
+        let qty = 1;
+        if (amount === 'max') {
+            qty = Math.min(availableSpace, maxAffordable);
+        } else {
+            qty = amount;
+        }
+
+        if (qty <= 0) {
+            log("Cannot buy: Insufficient credits or cargo space full.");
+            return;
+        }
+
+        if (game.credits >= price * qty) {
+            if (getTotalCargo() + qty <= game.cargoMax) {
+                game.credits -= price * qty;
+                game.inventory[id] += qty;
+                let itemObj = commodities.find(x => x.id === id);
+                log(`Bought ${qty}x ${itemObj.name} for ${(price * qty).toLocaleString()} Credits.`);
+                updateUI();
+            } else {
+                log("Not enough cargo space available.");
+            }
+        } else {
+            log("Insufficient credits to acquire commodity.");
+        }
+    }
+
+    function sellCommodity(id, amount) {
+        if (game.inventory[id] > 0) {
+            let qty = amount === 'all' ? game.inventory[id] : 1;
+            let price = marketPrices[game.currentPlanet][id];
+            game.inventory[id] -= qty;
+            game.credits += price * qty;
+            let itemObj = commodities.find(x => x.id === id);
+            log(`Sold ${qty}x ${itemObj.name} for ${(price * qty).toLocaleString()} Credits.`);
+            updateUI();
+        } else {
+            log("You do not own any units of this commodity.");
+        }
+    }
+
+    // --- TRAVEL & PIRATE ENCOUNTERS ---
+    function travelTo(planetIdx) {
+        if (game.gameOver) return;
+        game.currentPlanet = planetIdx;
+        log(`Warp sequence initiated to ${planets[planetIdx].name}...`);
+
+        let planetObj = planets[planetIdx];
+        let encounterChance = planetObj.danger;
+        if (game.blackMarket.cloak) encounterChance *= 0.5;
+        encounterChance -= (game.engineLevel - 1) * 0.05;
+
+        if (Math.random() < encounterChance) {
+            triggerPirateAttack();
+        } else {
+            log(`Hyperspace jump successful. Arrived at ${planetObj.name} safely.`);
+            endTurnRoutine();
+        }
+    }
+
+    function triggerPirateAttack() {
+        combatState.active = true;
+        combatState.enemyName = Math.random() < 0.5 ? "Crimson Raider Corvette" : "Syndicate Interceptor";
+        combatState.enemyMaxHp = 60 + Math.floor(Math.random() * 80);
+        combatState.enemyHp = combatState.enemyMaxHp;
+        combatState.enemyAtk = 15 + Math.floor(Math.random() * 25);
+        combatState.bountyReward = 1200 + Math.floor(Math.random() * 2000);
+
+        document.getElementById('combat-title').innerText = `⚠️ Intercepted by ${combatState.enemyName}!`;
+        document.getElementById('enemy-hp').innerText = combatState.enemyHp;
+        document.getElementById('enemy-maxhp').innerText = combatState.enemyMaxHp;
+        document.getElementById('enemy-atk').innerText = combatState.enemyAtk;
+        document.getElementById('combat-progress').style.width = '100%';
+        document.getElementById('combat-modal').style.display = 'flex';
+        log(`WARNING: Interdicted by hostile warship in deep space!`);
+    }
+
+    function combatAction(action) {
+        if (action === 'attack') {
+            let playerDmg = game.attack + Math.floor(Math.random() * 15);
+            combatState.enemyHp -= playerDmg;
+            log(`You fire heavy lasers dealing ${playerDmg} damage to raider.`);
+
+            if (combatState.enemyHp <= 0) {
+                log(`VICTORY! Raider vessel disabled. Salvaged ${combatState.bountyReward} Credits & rare materials.`);
+                game.credits += combatState.bountyReward;
+                game.notoriety = Math.max(0, game.notoriety - 5);
+                closeCombatModal();
+                endTurnRoutine();
+                return;
+            }
+
+            let enemyDmg = Math.max(2, combatState.enemyAtk - game.defense + Math.floor(Math.random() * 10));
+            game.hull -= enemyDmg;
+            log(`Raider retaliates, hitting your hull for ${enemyDmg} damage!`);
+            document.getElementById('enemy-hp').innerText = Math.max(0, combatState.enemyHp);
+            document.getElementById('combat-progress').style.width = `${(combatState.enemyHp / combatState.enemyMaxHp) * 100}%`;
+
+            if (game.hull <= 0) {
+                triggerGameOver("Your ship hull was completely destroyed by pirates!");
+            }
+            updateUI();
+        } else if (action === 'flee') {
+            let escapeChance = 0.5 + (game.engineLevel * 0.1);
+            if (Math.random() < escapeChance) {
+                log("Successful hyperspace escape executed!");
+                closeCombatModal();
+                endTurnRoutine();
+            } else {
+                let dmg = 15;
+                game.hull -= dmg;
+                log(`Escape vector blocked! Raiders rake your stern for ${dmg} damage.`);
+                if (game.hull <= 0) triggerGameOver("Destroyed while attempting to flee.");
+                updateUI();
+            }
+        } else if (action === 'bribe') {
+            let bribeCost = 1500;
+            if (game.credits >= bribeCost) {
+                game.credits -= bribeCost;
+                log("Paid pirates 1,500 Credits to stand down.");
+                closeCombatModal();
+                endTurnRoutine();
+            } else {
+                log("Not enough credits to pay the bribe!");
+            }
+        } else if (action === 'surrender') {
+            game.credits = Math.round(game.credits * 0.7);
+            for (let id in game.inventory) {
+                game.inventory[id] = Math.floor(game.inventory[id] / 2);
+            }
+            log("Surrendered cargo and tribute to pirates.");
+            closeCombatModal();
+            endTurnRoutine();
+        }
+    }
+
+    function closeCombatModal() {
+        document.getElementById('combat-modal').style.display = 'none';
+        combatState.active = false;
+    }
+
+    // --- TURN & ECONOMY MANAGEMENT ---
+    function endTurn() {
+        if (game.gameOver) return;
+        log(`Completed Turn ${game.turn}.`);
+        endTurnRoutine();
+    }
+
+    function endTurnRoutine() {
+        game.turn++;
+        if (game.bank > 0) {
+            let interest = Math.round(game.bank * 0.05);
+            game.bank += interest;
+            log(`Central Bank accrued 5% interest (+${interest} Cr).`);
+        }
+        if (game.debt > 0) {
+            let debtInterest = Math.round(game.debt * 0.20);
+            game.debt += debtInterest;
+            log(`Syndicate Loan Shark added 20% interest (+${debtInterest} Cr).`);
+            if (game.debt > 25000 && Math.random() < 0.4) {
+                triggerPirateAttack();
+            }
+        }
+        if (game.blackMarket.fab) {
+            game.inventory['contraband'] = (game.inventory['contraband'] || 0) + 2;
+            log("Contraband Fabrication Suite produced 2x Syndicate Contraband.");
+        }
+        generateNewMarkets();
+
+        if (game.turn > game.maxTurns) {
+            triggerVictory();
+            return;
+        }
+        updateUI();
+    }
+
+    // --- SHIPYARD & UPGRADES ---
+    function upgradeShip(type) {
+        if (type === 'hull' && game.credits >= 1200) {
+            game.credits -= 1200;
+            game.maxHull += 25;
+            game.hull = game.maxHull;
+            log("Hull plating reinforced.");
+        } else if (type === 'cargo' && game.credits >= 1500) {
+            game.credits -= 1500;
+            game.cargoMax += 25;
+            log("Cargo hold capacity expanded.");
+        } else if (type === 'weapons' && game.credits >= 2000) {
+            game.credits -= 2000;
+            game.attack += 15;
+            log("Heavy pulse lasers installed.");
+        } else if (type === 'shields' && game.credits >= 2000) {
+            game.credits -= 2000;
+            game.defense += 15;
+            log("Deflector shield array upgraded.");
+        } else if (type === 'engines' && game.credits >= 3500) {
+            game.credits -= 3500;
+            game.engineLevel++;
+            game.modules.push("Hyperspace Ion Engine MK-" + game.engineLevel);
+            log("Hyperspace ion engine upgraded.");
+        } else {
+            log("Insufficient credits for upgrade.");
+        }
+        updateUI();
+    }
+
+    function repairShip() {
+        let missing = game.maxHull - game.hull;
+        let cost = missing * 15;
+        if (missing <= 0) {
+            log("Ship hull is already at 100% integrity.");
+            return;
+        }
+        if (game.credits >= cost) {
+            game.credits -= cost;
+            game.hull = game.maxHull;
+            log(`Ship fully repaired for ${cost} Credits.`);
+            updateUI();
+        } else {
+            log("Insufficient credits for full repair.");
+        }
+    }
+
+    // --- CONTRACTS & SYNDICATE ---
+    function fulfillContract(contractId) {
+        let ct = game.activeContracts.find(x => x.id === contractId);
+        if (!ct) return;
+        if (game.currentPlanet === ct.targetPlanet) {
+            if ((game.inventory[ct.item] || 0) >= ct.qty) {
+                game.inventory[ct.item] -= ct.qty;
+                game.credits += ct.reward;
+                log(`Contract fulfilled! Earned ${ct.reward} Credits.`);
+                game.activeContracts = game.activeContracts.filter(x => x.id !== contractId);
+                updateUI();
+            } else {
+                log(`You do not have required ${ct.qty}x ${ct.itemName} in cargo.`);
+            }
+        } else {
+            log(`You must travel to ${planets[ct.targetPlanet].name} to fulfill this contract.`);
+        }
+    }
+
+    function bribeAuthorities() {
+        let cost = 2500;
+        if (game.credits >= cost) {
+            game.credits -= cost;
+            game.notoriety = Math.max(0, game.notoriety - 25);
+            log("System authorities bribed. Notoriety reduced.");
+            updateUI();
+        } else {
+            log("Insufficient credits for bribe.");
+        }
+    }
+
+    function buyBlackMarketItem(item) {
+        if (item === 'cloak' && game.credits >= 10000) {
+            game.credits -= 10000;
+            game.blackMarket.cloak = true;
+            game.modules.push("Black Market Cloaking Device");
+            log("Cloaking device installed. Pirate interdiction halved.");
+        } else if (item === 'fab' && game.credits >= 15000) {
+            game.credits -= 15000;
+            game.blackMarket.fab = true;
+            game.modules.push("Contraband Fabrication Suite");
+            log("Contraband suite installed.");
+        } else {
+            log("Insufficient credits or already owned.");
+        }
+        updateUI();
+    }
+
+    // --- FINANCIAL TERMINALS ---
+    function openBankModal() { document.getElementById('bank-modal').style.display = 'flex'; document.getElementById('modal-bank-bal').innerText = game.bank.toLocaleString(); }
+    function openLoanModal() { document.getElementById('loan-modal').style.display = 'flex'; document.getElementById('modal-debt-bal').innerText = game.debt.toLocaleString(); }
+    function closeModals() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); updateUI(); }
+
+    function bankDeposit(amount) {
+        let amt = amount === 'all' ? game.credits : amount;
+        if (game.credits >= amt && amt > 0) {
+            game.credits -= amt;
+            game.bank += amt;
+            log(`Deposited ${amt.toLocaleString()} Credits into Bank.`);
+            document.getElementById('modal-bank-bal').innerText = game.bank.toLocaleString();
+        }
+    }
+
+    function bankWithdraw(amount) {
+        let amt = amount === 'all' ? game.bank : amount;
+        if (game.bank >= amt && amt > 0) {
+            game.bank -= amt;
+            game.credits += amt;
+            log(`Withdrew ${amt.toLocaleString()} Credits from Bank.`);
+            document.getElementById('modal-bank-bal').innerText = game.bank.toLocaleString();
+        }
+    }
+
+    function borrowLoan(amount) {
+        game.debt += amount;
+        game.credits += amount;
+        log(`Borrowed ${amount.toLocaleString()} Credits from Loan Shark.`);
+        document.getElementById('modal-debt-bal').innerText = game.debt.toLocaleString();
+    }
+
+    function repayLoan(amount) {
+        let amt = amount === 'all' ? game.debt : amount;
+        if (game.credits >= amt && game.debt >= amt && amt > 0) {
+            game.credits -= amt;
+            game.debt -= amt;
+            log(`Repaid ${amt.toLocaleString()} Credits of debt.`);
+            document.getElementById('modal-debt-bal').innerText = game.debt.toLocaleString();
+        }
+    }
+
+    // --- GAME OVER / VICTORY ---
+    function triggerGameOver(reason) {
+        game.gameOver = true;
+        alert(`GAME OVER: ${reason}`);
+        location.reload();
+    }
+
+    function triggerVictory() {
+        game.gameOver = true;
+        let netWorth = game.credits + game.bank - game.debt;
+        alert(`CONGRATULATIONS! You survived 30 turns!\nFinal Net Worth: ${netWorth.toLocaleString()} Credits.`);
+        location.reload();
+    }
+
+    function resetGame() {
+        if (confirm("Reset current campaign?")) location.reload();
+    }
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-' + tabId).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    // Initialize on load
+    window.onload = initGame;
+</script>
+
+</body>
+</html>
